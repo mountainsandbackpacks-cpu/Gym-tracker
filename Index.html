@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IronTrack" />
+  <title>IronTrack — Gym & Calorie Tracker</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              500: '#6366f1',
+              600: '#4f46e5',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Prevent iOS Safari zoom on input focus and handle notch safe areas */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tab-view {
+      display: none;
+    }
+    .tab-view.active {
+      display: block;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-indigo-600 dark:text-indigo-400">IronTrack</h1>
+        <p id="header-date" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" aria-label="Toggle theme" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+          <span id="theme-icon">☀️</span>
+        </button>
+        <button id="open-settings" aria-label="Settings" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 active:scale-95 transition">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-view active space-y-4">
+      <!-- Calorie Overview Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Today's Nutrition</h2>
+          <span id="dash-cal-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"></span>
+        </div>
+
+        <div class="flex items-baseline justify-between mb-1">
+          <div>
+            <span id="dash-cal-consumed" class="text-3xl font-extrabold">0</span>
+            <span class="text-sm text-slate-500 dark:text-slate-400">/ <span id="dash-cal-target">2000</span> kcal</span>
+          </div>
+          <div class="text-right">
+            <p id="dash-cal-remaining" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">2000 left</p>
+          </div>
+        </div>
+        <div class="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-4">
+          <div id="dash-cal-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+          <span>Protein</span>
+          <span><strong id="dash-prot-consumed" class="text-slate-800 dark:text-slate-200">0</strong> / <span id="dash-prot-target">100</span> g</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="dash-prot-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Today's Workout Summary Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Today's Workout</h2>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3">
+            <p id="dash-gym-exercises" class="text-xl font-bold text-indigo-600 dark:text-indigo-400">0</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Entries</p>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3">
+            <p id="dash-gym-sets" class="text-xl font-bold text-indigo-600 dark:text-indigo-400">0</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Total Sets</p>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3">
+            <p id="dash-gym-volume" class="text-xl font-bold text-indigo-600 dark:text-indigo-400">0</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Volume (kg)</p>
+          </div>
+        </div>
+        <p id="dash-gym-groups" class="text-xs text-slate-500 dark:text-slate-400 mt-3 text-center"></p>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="switchTab('gym')" class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm active:scale-95 transition">
+          + Log Workout
+        </button>
+        <button onclick="switchTab('calories')" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm active:scale-95 transition">
+          + Log Meal
+        </button>
+      </div>
+
+      <!-- Empty State / Sample Data Prompt -->
+      <div id="empty-data-banner" class="hidden bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 rounded-2xl p-4 text-center space-y-2">
+        <p class="text-sm font-medium text-indigo-900 dark:text-indigo-200">No logs saved yet.</p>
+        <p class="text-xs text-indigo-700 dark:text-indigo-300">Start logging above, or load sample history to preview your progress graphs.</p>
+        <button onclick="loadSampleData()" class="mt-1 px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold active:scale-95 transition">
+          Load Sample Data
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: GYM LOG ==================== -->
+    <section id="tab-gym" class="tab-view space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold">Log Workout Entry</h2>
+          <input type="date" id="gym-date" class="bg-slate-100 dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm border border-slate-200 dark:border-slate-700" />
+        </div>
+
+        <form id="gym-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Systemic Workout / Muscle Group</label>
+            <select id="gym-category" required class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5">
+              <option value="Chest">Chest</option>
+              <option value="Back">Back</option>
+              <option value="Shoulders">Shoulders</option>
+              <option value="Arms">Arms</option>
+              <option value="Legs">Legs</option>
+              <option value="Core">Core</option>
+              <option value="Push">Push</option>
+              <option value="Pull">Pull</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Exercise Name</label>
+            <input type="text" id="gym-exercise" list="exercise-suggestions" placeholder="e.g. Incline Dumbbell Press" required autocomplete="off"
+              class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            <datalist id="exercise-suggestions"></datalist>
+          </div>
+
+          <!-- Previous Session Memory Banner -->
+          <div id="prev-session-box" class="hidden rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-900 px-3 py-2 text-xs text-indigo-800 dark:text-indigo-200">
+            <span class="font-semibold">Last session:</span> <span id="prev-session-text"></span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Sets</label>
+              <input type="number" id="gym-sets" min="1" step="1" placeholder="3" required
+                class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Reps</label>
+              <input type="number" id="gym-reps" min="1" step="1" placeholder="10" required
+                class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Weight (kg)</label>
+              <input type="number" id="gym-weight" min="0" step="0.5" placeholder="20" required
+                class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Notes (optional)</label>
+            <input type="text" id="gym-notes" placeholder="e.g. Close grip, felt strong"
+              class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm active:scale-[0.99] transition">
+            Save Workout Entry
+          </button>
+        </form>
+      </div>
+
+      <!-- Logged Exercises for Selected Date -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Session Log</h3>
+          <span id="gym-day-volume" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400"></span>
+        </div>
+        <div id="gym-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CALORIE TRACKER ==================== -->
+    <section id="tab-calories" class="tab-view space-y-4">
+      <!-- Live Daily Calorie Total Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold">Daily Calories</h2>
+          <input type="date" id="cal-date" class="bg-slate-100 dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-sm border border-slate-200 dark:border-slate-700" />
+        </div>
+
+        <div class="flex items-baseline justify-between mb-1">
+          <div>
+            <span id="cal-total" class="text-3xl font-extrabold">0</span>
+            <span class="text-sm text-slate-500 dark:text-slate-400">/ <span id="cal-target-display">2000</span> kcal</span>
+          </div>
+          <span id="cal-remaining" class="text-sm font-bold text-emerald-600 dark:text-emerald-400"></span>
+        </div>
+        <div class="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-3">
+          <div id="cal-progress-bar" class="h-full bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Protein: <strong id="cal-protein-total" class="text-slate-800 dark:text-slate-200">0g</strong> / <span id="cal-protein-target-display">100g</span></span>
+          <span id="cal-meal-count">0 entries</span>
+        </div>
+      </div>
+
+      <!-- Add / Edit Meal Form -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="meal-form-title" class="text-sm font-bold">Add Food / Meal</h3>
+          <button id="cancel-meal-edit" type="button" class="hidden text-xs text-rose-500 font-semibold">Cancel Edit</button>
+        </div>
+
+        <form id="meal-form" class="space-y-3">
+          <input type="hidden" id="meal-edit-id" value="" />
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Food / Meal Name</label>
+              <input type="text" id="meal-name" placeholder="e.g. Whey + Milk / 3 Eggs" required
+                class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Type</label>
+              <select id="meal-type" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-2.5">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+                <option value="Snack">Snack</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Calories (kcal)</label>
+              <input type="number" id="meal-calories" min="0" step="1" placeholder="350" required
+                class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Protein (g, optional)</label>
+              <input type="number" id="meal-protein" min="0" step="0.5" placeholder="25"
+                class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5" />
+            </div>
+          </div>
+
+          <button id="meal-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm active:scale-[0.99] transition">
+            Add Entry
+          </button>
+        </form>
+      </div>
+
+      <!-- Meal Entries List -->
+      <div class="space-y-2">
+        <h3 class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider px-1">Logged Today</h3>
+        <div id="meal-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PROGRESS GRAPHS ==================== -->
+    <section id="tab-graphs" class="tab-view space-y-4">
+      <!-- Timeframe Selector -->
+      <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
+        <button data-days="7" class="tf-btn flex-1 py-2 text-xs font-semibold rounded-xl transition">7D</button>
+        <button data-days="30" class="tf-btn flex-1 py-2 text-xs font-semibold rounded-xl bg-indigo-600 text-white transition">30D</button>
+        <button data-days="90" class="tf-btn flex-1 py-2 text-xs font-semibold rounded-xl transition">90D</button>
+        <button data-days="all" class="tf-btn flex-1 py-2 text-xs font-semibold rounded-xl transition">All</button>
+      </div>
+
+      <!-- Graph 1: Systemic Workout Progress -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Systemic Workout Volume</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Sets × Reps × Weight (kg)</p>
+          </div>
+          <select id="chart-category-filter" class="rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium">
+            <option value="All">All Groups</option>
+            <option value="Chest">Chest</option>
+            <option value="Back">Back</option>
+            <option value="Shoulders">Shoulders</option>
+            <option value="Arms">Arms</option>
+            <option value="Legs">Legs</option>
+            <option value="Core">Core</option>
+            <option value="Push">Push</option>
+            <option value="Pull">Pull</option>
+          </select>
+        </div>
+        <div class="relative h-56">
+          <canvas id="systemicChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Graph 2: Individual Exercise Progress -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div class="space-y-2">
+          <h2 class="text-sm font-bold">Individual Exercise Progress</h2>
+          <div class="flex gap-2">
+            <select id="chart-exercise-filter" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium">
+              <option value="">No exercises logged</option>
+            </select>
+            <select id="chart-metric-filter" class="rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium">
+              <option value="maxWeight">Max Weight</option>
+              <option value="volume">Total Volume</option>
+              <option value="est1rm">Est. 1RM</option>
+            </select>
+          </div>
+        </div>
+        <div class="relative h-56">
+          <canvas id="exerciseChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Graph 3: Daily Calorie History -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">Daily Calorie History</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Dashed line = daily calorie target</p>
+        </div>
+        <div class="relative h-56">
+          <canvas id="calorieChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800">
+    <div class="max-w-xl mx-auto grid grid-cols-4">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center py-2.5 text-indigo-600 dark:text-indigo-400">
+        <span class="text-lg">🏠</span>
+        <span class="text-[11px] font-semibold mt-0.5">Home</span>
+      </button>
+      <button onclick="switchTab('gym')" data-tab="gym" class="nav-btn flex flex-col items-center py-2.5 text-slate-500 dark:text-slate-400">
+        <span class="text-lg">🏋️</span>
+        <span class="text-[11px] font-semibold mt-0.5">Gym Log</span>
+      </button>
+      <button onclick="switchTab('calories')" data-tab="calories" class="nav-btn flex flex-col items-center py-2.5 text-slate-500 dark:text-slate-400">
+        <span class="text-lg">🍽️</span>
+        <span class="text-[11px] font-semibold mt-0.5">Calories</span>
+      </button>
+      <button onclick="switchTab('graphs')" data-tab="graphs" class="nav-btn flex flex-col items-center py-2.5 text-slate-500 dark:text-slate-400">
+        <span class="text-lg">📈</span>
+        <span class="text-[11px] font-semibold mt-0.5">Graphs</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-5 space-y-4 border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Targets & Data Backup</h2>
+        <button id="close-settings" class="text-slate-400 hover:text-slate-600 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Daily Calories (kcal)</label>
+          <input type="number" id="setting-cal-target" min="500" step="50"
+            class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Daily Protein (g)</label>
+          <input type="number" id="setting-prot-target" min="20" step="5"
+            class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2" />
+        </div>
+      </div>
+
+      <button id="save-targets-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold active:scale-95 transition">
+        Save Targets
+      </button>
+
+      <hr class="border-slate-200 dark:border-slate-800" />
+
+      <div class="space-y-2">
+        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Backup & Restore</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportData()" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold border border-slate-200 dark:border-slate-700 active:scale-95 transition">
+            ⬇️ Export JSON
+          </button>
+          <label class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold border border-slate-200 dark:border-slate-700 text-center cursor-pointer active:scale-95 transition">
+            ⬆️ Import JSON
+            <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importData(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Demo & Reset</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="loadSampleData(); closeSettingsModal();" class="py-2.5 px-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-semibold border border-indigo-200 dark:border-indigo-900 active:scale-95 transition">
+            Load Sample Data
+          </button>
+          <button onclick="clearAllData()" class="py-2.5 px-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-semibold border border-rose-200 dark:border-rose-900 active:scale-95 transition">
+            Clear All Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'irontrack_data_v1';
+
+    function getLocalDateStr(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function defaultState() {
+      return {
+        settings: {
+          calorieTarget: 2000,
+          proteinTarget: 100,
+          theme: 'dark'
+        },
+        workouts: [],
+        meals: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          settings: { ...defaultState().settings, ...(parsed.settings || {}) },
+          workouts: Array.isArray(parsed.workouts) ? parsed.workouts : [],
+          meals: Array.isArray(parsed.meals) ? parsed.meals : []
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+    let currentTab = 'dashboard';
+    let currentTimeframe = '30';
+    let charts = { systemic: null, exercise: null, calorie: null };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // ==================== THEME ====================
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (state.settings.theme === 'dark') {
+        html.classList.add('dark');
+        icon.textContent = '☀️';
+      } else {
+        html.classList.remove('dark');
+        icon.textContent = '🌙';
+      }
+      if (currentTab === 'graphs') renderCharts();
+    }
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    });
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('dark:text-indigo-400', active);
+        btn.classList.toggle('text-slate-500', !active);
+        btn.classList.toggle('dark:text-slate-400', !active);
+      });
+
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'gym') renderGymList();
+      if (tab === 'calories') renderCalories();
+      if (tab === 'graphs') {
+        populateExerciseFilter();
+        renderCharts();
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      const today = getLocalDateStr();
+      const todayMeals = state.meals.filter(m => m.date === today);
+      const totalCal = todayMeals.reduce((s, m) => s + Number(m.calories || 0), 0);
+      const totalProt = todayMeals.reduce((s, m) => s + Number(m.protein || 0), 0);
+      const calTarget = Number(state.settings.calorieTarget) || 2000;
+      const protTarget = Number(state.settings.proteinTarget) || 100;
+      const remaining = calTarget - totalCal;
+
+      document.getElementById('dash-cal-consumed').textContent = Math.round(totalCal);
+      document.getElementById('dash-cal-target').textContent = calTarget;
+      const remEl = document.getElementById('dash-cal-remaining');
+      remEl.textContent = remaining >= 0 ? `${Math.round(remaining)} left` : `${Math.round(Math.abs(remaining))} over`;
+      remEl.className = remaining >= 0
+        ? 'text-sm font-bold text-emerald-600 dark:text-emerald-400'
+        : 'text-sm font-bold text-rose-500';
+
+      const calPct = Math.min(100, Math.round((totalCal / calTarget) * 100));
+      const calBar = document.getElementById('dash-cal-bar');
+      calBar.style.width = `${calPct}%`;
+      calBar.className = `h-full rounded-full transition-all duration-300 ${remaining < 0 ? 'bg-rose-500' : 'bg-indigo-500'}`;
+      document.getElementById('dash-cal-badge').textContent = `${calPct}% of goal`;
+
+      document.getElementById('dash-prot-consumed').textContent = Math.round(totalProt);
+      document.getElementById('dash-prot-target').textContent = protTarget;
+      document.getElementById('dash-prot-bar').style.width = `${Math.min(100, Math.round((totalProt / protTarget) * 100))}%`;
+
+      const todayWorkouts = state.workouts.filter(w => w.date === today);
+      const totalSets = todayWorkouts.reduce((s, w) => s + Number(w.sets || 0), 0);
+      const totalVol = todayWorkouts.reduce((s, w) => s + (w.sets * w.reps * w.weight), 0);
+      const groups = [...new Set(todayWorkouts.map(w => w.category))];
+
+      document.getElementById('dash-gym-exercises').textContent = todayWorkouts.length;
+      document.getElementById('dash-gym-sets').textContent = totalSets;
+      document.getElementById('dash-gym-volume').textContent = Math.round(totalVol).toLocaleString();
+      document.getElementById('dash-gym-groups').textContent = groups.length
+        ? `Muscles trained today: ${groups.join(', ')}`
+        : 'No workout logged yet today.';
+
+      const emptyBanner = document.getElementById('empty-data-banner');
+      emptyBanner.classList.toggle('hidden', state.workouts.length > 0 || state.meals.length > 0);
+    }
+
+    // ==================== GYM TRACKER ====================
+    const gymDateInput = document.getElementById('gym-date');
+    const gymExerciseInput = document.getElementById('gym-exercise');
+
+    function updateExerciseSuggestions() {
+      const names = [...new Set(state.workouts.map(w => w.exercise))].sort();
+      const datalist = document.getElementById('exercise-suggestions');
+      datalist.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+    }
+
+    function updatePreviousSessionHint() {
+      const name = gymExerciseInput.value.trim().toLowerCase();
+      const box = document.getElementById('prev-session-box');
+      if (!name) {
+        box.classList.add('hidden');
+        return;
+      }
+      const matches = state.workouts
+        .filter(w => w.exercise.trim().toLowerCase() === name)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      if (!matches.length) {
+        box.classList.add('hidden');
+        return;
+      }
+      const last = matches[0];
+      const vol = Math.round(last.sets * last.reps * last.weight);
+      document.getElementById('prev-session-text').textContent =
+        `${last.date} — ${last.sets} × ${last.reps} @ ${last.weight} kg (Vol: ${vol} kg)`;
+      box.classList.remove('hidden');
+    }
+
+    gymExerciseInput.addEventListener('input', updatePreviousSessionHint);
+    gymDateInput.addEventListener('change', renderGymList);
+
+    document.getElementById('gym-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const entry = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        date: gymDateInput.value || getLocalDateStr(),
+        category: document.getElementById('gym-category').value,
+        exercise: gymExerciseInput.value.trim(),
+        sets: Number(document.getElementById('gym-sets').value),
+        reps: Number(document.getElementById('gym-reps').value),
+        weight: Number(document.getElementById('gym-weight').value),
+        notes: document.getElementById('gym-notes').value.trim()
+      };
+      state.workouts.push(entry);
+      saveState();
+      updateExerciseSuggestions();
+      renderGymList();
+      renderDashboard();
+
+      gymExerciseInput.value = '';
+      document.getElementById('gym-notes').value = '';
+      document.getElementById('prev-session-box').classList.add('hidden');
+      showToast('Workout saved');
+    });
+
+    function deleteWorkout(id) {
+      state.workouts = state.workouts.filter(w => w.id !== id);
+      saveState();
+      updateExerciseSuggestions();
+      renderGymList();
+      renderDashboard();
+      if (currentTab === 'graphs') renderCharts();
+    }
+
+    function renderGymList() {
+      const selectedDate = gymDateInput.value || getLocalDateStr();
+      const entries = state.workouts.filter(w => w.date === selectedDate);
+      const list = document.getElementById('gym-list');
+      const totalVol = entries.reduce((s, w) => s + (w.sets * w.reps * w.weight), 0);
+      document.getElementById('gym-day-volume').textContent = entries.length ? `Total: ${Math.round(totalVol).toLocaleString()} kg` : '';
+
+      if (!entries.length) {
+        list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800">No exercises logged for ${escapeHtml(selectedDate)}.</div>`;
+        return;
+      }
+
+      list.innerHTML = entries.slice().reverse().map(w => {
+        const vol = Math.round(w.sets * w.reps * w.weight);
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(w.category)}</span>
+                <p class="font-semibold text-sm truncate">${escapeHtml(w.exercise)}</p>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                ${w.sets} sets × ${w.reps} reps @ <strong>${w.weight} kg</strong> · Vol: ${vol.toLocaleString()} kg
+              </p>
+              ${w.notes ? `<p class="text-xs text-slate-400 italic mt-0.5">${escapeHtml(w.notes)}</p>` : ''}
+            </div>
+            <button onclick="deleteWorkout('${w.id}')" class="text-xs text-rose-500 font-semibold px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 shrink-0">Delete</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== CALORIE TRACKER ====================
+    const calDateInput = document.getElementById('cal-date');
+    calDateInput.addEventListener('change', () => {
+      resetMealForm();
+      renderCalories();
+    });
+
+    function resetMealForm() {
+      document.getElementById('meal-edit-id').value = '';
+      document.getElementById('meal-name').value = '';
+      document.getElementById('meal-calories').value = '';
+      document.getElementById('meal-protein').value = '';
+      document.getElementById('meal-form-title').textContent = 'Add Food / Meal';
+      document.getElementById('meal-submit-btn').textContent = 'Add Entry';
+      document.getElementById('cancel-meal-edit').classList.add('hidden');
+    }
+
+    document.getElementById('cancel-meal-edit').addEventListener('click', resetMealForm);
+
+    document.getElementById('meal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const editId = document.getElementById('meal-edit-id').value;
+      const mealData = {
+        date: calDateInput.value || getLocalDateStr(),
+        name: document.getElementById('meal-name').value.trim(),
+        mealType: document.getElementById('meal-type').value,
+        calories: Number(document.getElementById('meal-calories').value),
+        protein: Number(document.getElementById('meal-protein').value || 0)
+      };
+
+      if (editId) {
+        const idx = state.meals.findIndex(m => m.id === editId);
+        if (idx !== -1) state.meals[idx] = { ...state.meals[idx], ...mealData };
+        showToast('Meal updated');
+      } else {
+        state.meals.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          ...mealData
+        });
+        showToast('Meal added');
+      }
+
+      saveState();
+      resetMealForm();
+      renderCalories();
+      renderDashboard();
+    });
+
+    function editMeal(id) {
+      const m = state.meals.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('meal-edit-id').value = m.id;
+      document.getElementById('meal-name').value = m.name;
+      document.getElementById('meal-type').value = m.mealType;
+      document.getElementById('meal-calories').value = m.calories;
+      document.getElementById('meal-protein').value = m.protein || '';
+      document.getElementById('meal-form-title').textContent = 'Edit Food / Meal';
+      document.getElementById('meal-submit-btn').textContent = 'Update Entry';
+      document.getElementById('cancel-meal-edit').classList.remove('hidden');
+      document.getElementById('meal-name').focus();
+    }
+
+    function deleteMeal(id) {
+      state.meals = state.meals.filter(m => m.id !== id);
+      saveState();
+      renderCalories();
+      renderDashboard();
+      if (currentTab === 'graphs') renderCharts();
+    }
+
+    function renderCalories() {
+      const selectedDate = calDateInput.value || getLocalDateStr();
+      const entries = state.meals.filter(m => m.date === selectedDate);
+      const totalCal = entries.reduce((s, m) => s + Number(m.calories || 0), 0);
+      const totalProt = entries.reduce((s, m) => s + Number(m.protein || 0), 0);
+      const calTarget = Number(state.settings.calorieTarget) || 2000;
+      const protTarget = Number(state.settings.proteinTarget) || 100;
+      const remaining = calTarget - totalCal;
+
+      document.getElementById('cal-total').textContent = Math.round(totalCal);
+      document.getElementById('cal-target-display').textContent = calTarget;
+      document.getElementById('cal-protein-total').textContent = `${Math.round(totalProt)}g`;
+      document.getElementById('cal-protein-target-display').textContent = `${protTarget}g`;
+      document.getElementById('cal-meal-count').textContent = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
+
+      const remEl = document.getElementById('cal-remaining');
+      remEl.textContent = remaining >= 0 ? `${Math.round(remaining)} left` : `${Math.round(Math.abs(remaining))} over`;
+      remEl.className = remaining >= 0
+        ? 'text-sm font-bold text-emerald-600 dark:text-emerald-400'
+        : 'text-sm font-bold text-rose-500';
+
+      const pct = Math.min(100, Math.round((totalCal / calTarget) * 100));
+      const bar = document.getElementById('cal-progress-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${remaining < 0 ? 'bg-rose-500' : 'bg-emerald-500'}`;
+
+      const list = document.getElementById('meal-list');
+      if (!entries.length) {
+        list.innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800">No meals logged for ${escapeHtml(selectedDate)}.</div>`;
+        return;
+      }
+
+      list.innerHTML = entries.slice().reverse().map(m => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">${escapeHtml(m.mealType)}</span>
+              <p class="font-semibold text-sm truncate">${escapeHtml(m.name)}</p>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <strong>${Math.round(m.calories)} kcal</strong>${m.protein ? ` · ${m.protein}g protein` : ''}
+            </p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="editMeal('${m.id}')" class="text-xs text-indigo-500 font-semibold px-2 py-1 rounded-lg">Edit</button>
+            <button onclick="deleteMeal('${m.id}')" class="text-xs text-rose-500 font-semibold px-2 py-1 rounded-lg">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== GRAPHS ====================
+    function filterByTimeframe(items) {
+      if (currentTimeframe === 'all') return items;
+      const days = Number(currentTimeframe);
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - (days - 1));
+      const cutoffStr = getLocalDateStr(cutoff);
+      return items.filter(i => i.date >= cutoffStr);
+    }
+
+    function populateExerciseFilter() {
+      const sel = document.getElementById('chart-exercise-filter');
+      const prevVal = sel.value;
+      const exercises = [...new Set(state.workouts.map(w => w.exercise))].sort();
+      if (!exercises.length) {
+        sel.innerHTML = '<option value="">No exercises logged</option>';
+        return;
+      }
+      sel.innerHTML = exercises.map(ex => `<option value="${escapeHtml(ex)}">${escapeHtml(ex)}</option>`).join('');
+      if (exercises.includes(prevVal)) sel.value = prevVal;
+    }
+
+    function getChartColors() {
+      const dark = state.settings.theme === 'dark';
+      return {
+        text: dark ? '#94a3b8' : '#475569',
+        grid: dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.08)'
+      };
+    }
+
+    function renderCharts() {
+      const colors = getChartColors();
+
+      // 1. Systemic Workout Volume Chart
+      const catFilter = document.getElementById('chart-category-filter').value;
+      const filteredWorkouts = filterByTimeframe(state.workouts)
+        .filter(w => catFilter === 'All' || w.category === catFilter);
+
+      const volByDate = {};
+      filteredWorkouts.forEach(w => {
+        volByDate[w.date] = (volByDate[w.date] || 0) + (w.sets * w.reps * w.weight);
+      });
+      const sysDates = Object.keys(volByDate).sort();
+      const sysValues = sysDates.map(d => Math.round(volByDate[d]));
+
+      if (charts.systemic) charts.systemic.destroy();
+      charts.systemic = new Chart(document.getElementById('systemicChart'), {
+        type: 'line',
+        data: {
+          labels: sysDates.map(d => d.slice(5)),
+          datasets: [{
+            label: `${catFilter} Volume (kg)`,
+            data: sysValues,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.18)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: colors.text }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: colors.text }, grid: { color: colors.grid } }
+          }
+        }
+      });
+
+      // 2. Individual Exercise Chart
+      const exFilter = document.getElementById('chart-exercise-filter').value;
+      const metric = document.getElementById('chart-metric-filter').value;
+      const exWorkouts = filterByTimeframe(state.workouts).filter(w => w.exercise === exFilter);
+
+      const exByDate = {};
+      exWorkouts.forEach(w => {
+        if (!exByDate[w.date]) exByDate[w.date] = { maxWeight: 0, volume: 0, est1rm: 0 };
+        const vol = w.sets * w.reps * w.weight;
+        const est1rm = w.reps === 1 ? w.weight : w.weight * (1 + w.reps / 30);
+        exByDate[w.date].maxWeight = Math.max(exByDate[w.date].maxWeight, w.weight);
+        exByDate[w.date].volume += vol;
+        exByDate[w.date].est1rm = Math.max(exByDate[w.date].est1rm, est1rm);
+      });
+
+      const exDates = Object.keys(exByDate).sort();
+      const exValues = exDates.map(d => Math.round(exByDate[d][metric] * 10) / 10);
+
+      if (charts.exercise) charts.exercise.destroy();
+      charts.exercise = new Chart(document.getElementById('exerciseChart'), {
+        type: 'line',
+        data: {
+          labels: exDates.map(d => d.slice(5)),
+          datasets: [{
+            label: exFilter || 'Exercise',
+            data: exValues,
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.16)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: colors.text }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: colors.text }, grid: { color: colors.grid } }
+          }
+        }
+      });
+
+      // 3. Daily Calorie History Chart
+      const filteredMeals = filterByTimeframe(state.meals);
+      const calByDate = {};
+      filteredMeals.forEach(m => {
+        calByDate[m.date] = (calByDate[m.date] || 0) + Number(m.calories || 0);
+      });
+      const calDates = Object.keys(calByDate).sort();
+      const calValues = calDates.map(d => Math.round(calByDate[d]));
+      const target = Number(state.settings.calorieTarget) || 2000;
+
+      if (charts.calorie) charts.calorie.destroy();
+      charts.calorie = new Chart(document.getElementById('calorieChart'), {
+        type: 'bar',
+        data: {
+          labels: calDates.map(d => d.slice(5)),
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Daily Calories',
+              data: calValues,
+              backgroundColor: calValues.map(v => v > target ? 'rgba(244, 63, 94, 0.78)' : 'rgba(16, 185, 129, 0.78)'),
+              borderRadius: 6
+            },
+            {
+              type: 'line',
+              label: `Target (${target} kcal)`,
+              data: calDates.map(() => target),
+              borderColor: '#f59e0b',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: colors.text, boxWidth: 12, font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { color: colors.text }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: colors.text }, grid: { color: colors.grid } }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTimeframe = btn.dataset.days;
+        document.querySelectorAll('.tf-btn').forEach(b => {
+          const active = b.dataset.days === currentTimeframe;
+          b.classList.toggle('bg-indigo-600', active);
+          b.classList.toggle('text-white', active);
+        });
+        renderCharts();
+      });
+    });
+
+    ['chart-category-filter', 'chart-exercise-filter', 'chart-metric-filter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderCharts);
+    });
+
+    // ==================== SETTINGS, BACKUP & SAMPLE DATA ====================
+    const settingsModal = document.getElementById('settings-modal');
+
+    function openSettingsModal() {
+      document.getElementById('setting-cal-target').value = state.settings.calorieTarget;
+      document.getElementById('setting-prot-target').value = state.settings.proteinTarget;
+      settingsModal.classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      settingsModal.classList.add('hidden');
+    }
+
+    document.getElementById('open-settings').addEventListener('click', openSettingsModal);
+    document.getElementById('close-settings').addEventListener('click', closeSettingsModal);
+    settingsModal.addEventListener('click', e => { if (e.target === settingsModal) closeSettingsModal(); });
+
+    document.getElementById('save-targets-btn').addEventListener('click', () => {
+      const cal = Number(document.getElementById('setting-cal-target').value);
+      const prot = Number(document.getElementById('setting-prot-target').value);
+      if (cal > 0) state.settings.calorieTarget = cal;
+      if (prot > 0) state.settings.proteinTarget = prot;
+      saveState();
+      renderDashboard();
+      renderCalories();
+      if (currentTab === 'graphs') renderCharts();
+      closeSettingsModal();
+      showToast('Targets updated');
+    });
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `irontrack-backup-${getLocalDateStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed.workouts) || !Array.isArray(parsed.meals)) {
+            throw new Error('Invalid format');
+          }
+          state = {
+            settings: { ...defaultState().settings, ...(parsed.settings || {}) },
+            workouts: parsed.workouts,
+            meals: parsed.meals
+          };
+          saveState();
+          refreshAll();
+          closeSettingsModal();
+          showToast('Data imported successfully');
+        } catch {
+          alert('Could not import file. Make sure it is a valid IronTrack JSON backup.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function loadSampleData() {
+      const daysAgo = n => {
+        const d = new Date();
+        d.setDate(d.getDate() - n);
+        return getLocalDateStr(d);
+      };
+
+      state.workouts = [
+        { id: 's1', date: daysAgo(12), category: 'Chest', exercise: 'Incline Dumbbell Press', sets: 3, reps: 10, weight: 17.5, notes: '' },
+        { id: 's2', date: daysAgo(12), category: 'Shoulders', exercise: 'Cable Lateral Raise', sets: 3, reps: 12, weight: 7.5, notes: '' },
+        { id: 's3', date: daysAgo(10), category: 'Back', exercise: 'Close-Grip Lat Pulldown', sets: 3, reps: 10, weight: 45, notes: '' },
+        { id: 's4', date: daysAgo(9),  category: 'Legs', exercise: 'Leg Press', sets: 4, reps: 10, weight: 100, notes: '' },
+        { id: 's5', date: daysAgo(7),  category: 'Chest', exercise: 'Incline Dumbbell Press', sets: 3, reps: 10, weight: 20, notes: 'Controlled reps' },
+        { id: 's6', date: daysAgo(6),  category: 'Back', exercise: 'Close-Grip Lat Pulldown', sets: 3, reps: 12, weight: 50, notes: '' },
+        { id: 's7', date: daysAgo(4),  category: 'Legs', exercise: 'Leg Press', sets: 4, reps: 10, weight: 110, notes: '' },
+        { id: 's8', date: daysAgo(2),  category: 'Chest', exercise: 'Incline Dumbbell Press', sets: 4, reps: 10, weight: 20, notes: 'Added 4th set' },
+        { id: 's9', date: daysAgo(1),  category: 'Back', exercise: 'Close-Grip Lat Pulldown', sets: 4, reps: 10, weight: 55, notes: '' },
+        { id: 's10', date: daysAgo(0), category: 'Shoulders', exercise: 'Cable Lateral Raise', sets: 4, reps: 12, weight: 10, notes: 'Clean form' }
+      ];
+
+      state.meals = [
+        { id: 'm1', date: daysAgo(6), name: 'Daily Meals Total', mealType: 'Lunch', calories: 1920, protein: 104 },
+        { id: 'm2', date: daysAgo(5), name: 'Daily Meals Total', mealType: 'Lunch', calories: 2150, protein: 98 },
+        { id: 'm3', date: daysAgo(4), name: 'Daily Meals Total', mealType: 'Lunch', calories: 1880, protein: 110 },
+        { id: 'm4', date: daysAgo(3), name: 'Daily Meals Total', mealType: 'Lunch', calories: 1970, protein: 102 },
+        { id: 'm5', date: daysAgo(2), name: 'Daily Meals Total', mealType: 'Lunch', calories: 2080, protein: 95 },
+        { id: 'm6', date: daysAgo(1), name: 'Daily Meals Total', mealType: 'Lunch', calories: 1940, protein: 106 },
+        { id: 'm7', date: daysAgo(0), name: 'Oats + Whey Protein', mealType: 'Breakfast', calories: 480, protein: 35 },
+        { id: 'm8', date: daysAgo(0), name: 'Rajma Rice + Eggs', mealType: 'Lunch', calories: 690, protein: 34 }
+      ];
+
+      saveState();
+      refreshAll();
+      showToast('Sample data loaded');
+    }
+
+    function clearAllData() {
+      if (!confirm('Delete all workout and calorie history? Export a JSON backup first if you want to keep it.')) return;
+      state.workouts = [];
+      state.meals = [];
+      saveState();
+      refreshAll();
+      closeSettingsModal();
+      showToast('All data cleared');
+    }
+
+    // ==================== INIT ====================
+    function refreshAll() {
+      updateExerciseSuggestions();
+      renderDashboard();
+      renderGymList();
+      renderCalories();
+      populateExerciseFilter();
+      if (currentTab === 'graphs') renderCharts();
+    }
+
+    (function init() {
+      const today = getLocalDateStr();
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString(undefined, {
+        weekday: 'short', month: 'short', day: 'numeric'
+      });
+      gymDateInput.value = today;
+      calDateInput.value = today;
+      applyTheme();
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
